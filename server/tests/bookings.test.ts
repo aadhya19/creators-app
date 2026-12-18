@@ -180,6 +180,27 @@ describe('public booking page', () => {
     expect(res.body.error.code).toBe('SLOT_UNAVAILABLE');
   });
 
+  it('refuses a slot too soon to be answered, and accepts one with time to respond', async () => {
+    const { user } = await creatorWithAgent({ minNoticeHours: 1 });
+    await prisma.weeklyHour.deleteMany({ where: { userId: user.id } });
+    await prisma.weeklyHour.createMany({ data: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ userId: user.id, weekday, startMinute: 0, endMinute: 1440 })) });
+    const quarter = 15 * 60_000;
+    const at = (minutesAhead: number) => new Date(Math.ceil((Date.now() + minutesAhead * 60_000) / quarter) * quarter).toISOString();
+    const book = (startAt: string, email: string) =>
+      request(app).post(`/api/public/creators/${user.username}/bookings`).send({ callType: 'VIDEO', startAt, name: 'Glow Labs', email, requesterType: 'BRAND' });
+
+    // ~1.5h away: past the 1h notice, but it would expire (2h before the call) the moment it was made.
+    const tooSoon = await book(at(75), 'soon@brand.dev').expect(409);
+    expect(tooSoon.body.error.code).toBe('SLOT_UNAVAILABLE');
+
+    // ~4h away: the creator has time to answer, so it's saved as a pending brand request.
+    const ok = await book(at(240), 'later@brand.dev').expect(201);
+    expect(ok.body.booking.status).toBe('PENDING');
+    const saved = await prisma.booking.findUniqueOrThrow({ where: { id: ok.body.booking.id } });
+    expect(saved).toMatchObject({ requesterType: 'BRAND', status: 'PENDING' });
+    expect(saved.expiresAt.getTime() - Date.now()).toBeGreaterThanOrEqual(60 * 60_000 - 5_000);
+  });
+
   it('hides slots taken by accepted calls', async () => {
     const { user } = await creatorWithAgent();
     const startAt = await nextOpenSlot(user.username!);

@@ -37,6 +37,19 @@ describe('computeSlots', () => {
     expect(slots[0]).toEqual(ist('2026-12-22T11:00:00'));
   });
 
+  it('never offers a slot that would expire before the creator could answer it', () => {
+    // Same-day hours Mon 09:00–14:00 IST, now Mon 09:00, notice only 1h. Requests expire 2h before
+    // the call and the creator gets at least 1h to respond, so the first slot is 12:00, not 10:00.
+    const slots = computeSlots({
+      ...base,
+      date: '2026-12-21',
+      rules: { ...base.rules, minNoticeHours: 1 },
+      weeklyHours: [{ weekday: 1, startMinute: 540, endMinute: 840 }],
+    });
+    expect(slots[0]).toEqual(ist('2026-12-21T12:00:00'));
+    for (const s of slots) expect(requestExpiry(now, s).getTime() - now.getTime()).toBeGreaterThanOrEqual(60 * 60_000);
+  });
+
   it('keeps the break between calls around existing bookings', () => {
     const busy = [{ startAt: ist('2026-12-22T10:30:00'), endAt: ist('2026-12-22T11:00:00') }];
     const slots = computeSlots({ ...base, busy, rules: { ...base.rules, bufferMinutes: 15 } });

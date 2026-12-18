@@ -40,6 +40,10 @@ export interface SlotInput {
 
 export const REQUEST_TTL_HOURS = 48;
 export const EXPIRE_BEFORE_CALL_HOURS = 2;
+/** The least time a creator gets to answer a request before it expires (2h before the call). */
+export const MIN_RESPONSE_MINUTES = 60;
+/** So no slot starts sooner than this, whatever the notice setting: 2h + 1h = 3 hours ahead. */
+export const MIN_LEAD_MINUTES = EXPIRE_BEFORE_CALL_HOURS * 60 + MIN_RESPONSE_MINUTES;
 export const JOIN_EARLY_MINUTES = 10;
 
 export function isDateUnavailable(date: string, unavailable: DateRange[]) {
@@ -61,7 +65,10 @@ export function computeSlots(input: SlotInput): Date[] {
   if (date < today || date > addDays(today, rules.bookAheadDays)) return [];
   if (isDateUnavailable(date, unavailable)) return [];
 
-  const earliest = now.getTime() + rules.minNoticeHours * 3_600_000;
+  // A request expires 2h before the call, so a slot sooner than that could never be answered.
+  // Offer only slots that leave the creator at least MIN_RESPONSE_MINUTES to respond.
+  const leadMinutes = Math.max(rules.minNoticeHours * 60, MIN_LEAD_MINUTES);
+  const earliest = now.getTime() + leadMinutes * 60_000;
   const weekday = weekdayOf(date);
   const slots: Date[] = [];
 

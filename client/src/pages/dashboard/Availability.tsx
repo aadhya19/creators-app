@@ -221,6 +221,11 @@ function AvailabilityEditor({
               </h2>
               <Rule label="Break between calls" value={draft.bufferMinutes} options={BUFFERS} format={(v) => (v ? `${v} min` : 'No break')} onChange={(v) => set('bufferMinutes', v)} />
               <Rule label="Notice before a booking" value={draft.minNoticeHours} options={NOTICE} format={(v) => `${v} ${v === 1 ? 'hour' : 'hours'}`} onChange={(v) => set('minNoticeHours', v)} />
+              {draft.minNoticeHours < 3 && (
+                <p className="small muted" style={{ margin: '-4px 0 0' }}>
+                  Fans can still only book 3+ hours ahead: requests expire 2 hours before the call, and you always get at least an hour to respond.
+                </p>
+              )}
               <Rule label="Book up to" value={draft.bookAheadDays} options={AHEAD} format={(v) => `${v} days ahead`} onChange={(v) => set('bookAheadDays', v)} />
               <button className="link-btn small" style={{ alignSelf: 'flex-start' }} disabled={rulesAreRecommended} onClick={() => setDraft((d) => ({ ...d, ...RECOMMENDED }))}>
                 {rulesAreRecommended ? 'Using recommended rules' : 'Reset to recommended'}

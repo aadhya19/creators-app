@@ -9,7 +9,6 @@ import { EMAIL_RE } from '../../lib/validation';
 import { fontClass } from '../onboarding/WebsiteStep';
 import { NotFound } from '../NotFound';
 
-const DAYS_SHOWN = 21;
 
 function addDays(date: string, n: number) {
   const d = new Date(`${date}T00:00:00Z`);
@@ -45,7 +44,8 @@ function Booker({ creator: c }: { creator: PublicCreator }) {
     document.title = `Book a call with ${name}`;
   }, [name]);
 
-  const dates = useMemo(() => Array.from({ length: Math.min(DAYS_SHOWN, c.bookAheadDays + 1) }, (_, i) => addDays(c.today, i)), [c.today, c.bookAheadDays]);
+  // Every date in the creator's booking window: today plus "Book up to" days (7–90), matching the server.
+  const dates = useMemo(() => Array.from({ length: c.bookAheadDays + 1 }, (_, i) => addDays(c.today, i)), [c.today, c.bookAheadDays]);
 
   const slots = useQuery({
     queryKey: ['slots', c.username, date, callType],

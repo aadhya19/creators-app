@@ -108,6 +108,7 @@ Booking `status`: `PENDING → ACCEPTED → COMPLETED`, or `PENDING → DECLINED
 | Accepting declines and refunds other pending requests that overlap (with the break) | `services/bookings.ts › acceptBooking` |
 | Decline → refund pending for 30s (Undo) → refunded | `declineBooking`, `undoDecline` |
 | Slots: weekly hours in the creator's timezone, minus unavailable days, minus booked calls ± break, respecting notice and book-ahead, on 15-min steps | `computeSlots` |
+| No slot starts sooner than **3 hours** ahead, whatever the notice setting: requests expire 2h before the call, and the creator always gets at least 1h to respond | `MIN_LEAD_MINUTES` |
 | Public booking requests re-check the slot server-side, reject duplicates and mark first-time bookers | `routes/public.ts` |
 | Time-based changes (expiry, refund finalisation, completion) happen lazily on read, so no cron is needed | `refreshBookings` |
 
@@ -180,7 +181,7 @@ Both share one domain, so the browser calls `/api/...` on its own origin and the
 npm test
 ```
 
-- **Server (44 tests, Vitest + Supertest)** runs against a separate `creators_app_test` database, created by `docker-compose`, with migrations applied in global setup. Tests cover slot generation (timezone, notice, break, unavailable days), expiry and join-window rules, all the auth flows, profile and username rules, photo upload and serving, concurrent accepts (only one wins) and auto-decline, decline/undo/refund timing, cancel, join, the public booking checks, unavailable-day conflicts, pricing, stats, and that one creator can't read another creator's bookings.
+- **Server (47 tests, Vitest + Supertest)** runs against a separate `creators_app_test` database, created by `docker-compose`, with migrations applied in global setup. Tests cover slot generation (timezone, notice, break, unavailable days), expiry and join-window rules, all the auth flows, profile and username rules, photo upload and serving, concurrent accepts (only one wins) and auto-decline, decline/undo/refund timing, cancel, join, the public booking checks, unavailable-day conflicts, pricing, stats, and that one creator can't read another creator's bookings.
 - **Client (10 tests)** cover the pure helpers: the hours editor logic, formatting, and validation that mirrors the server.
 
 ## Security notes
