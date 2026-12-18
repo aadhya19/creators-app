@@ -1,6 +1,6 @@
 import request from 'supertest';
 import type { CallType } from '@prisma/client';
-import { createApp } from '../src/app';
+import { createApp } from '../src/create-app';
 import { prisma } from '../src/db';
 import { hashPassword } from '../src/lib/auth';
 import { requestExpiry } from '../src/services/slots';
