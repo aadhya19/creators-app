@@ -172,10 +172,27 @@ img { display: block; max-width: 100%; }
 .font-option[aria-pressed='true'] { border-color: var(--text); background: var(--surface); }
 
 /* ---------- Dashboard shell ---------- */
-.shell { display: flex; flex-wrap: wrap; min-height: 100vh; }
-.sidebar { flex: 1 1 240px; max-width: 260px; background: var(--surface-2); border-right: 1px solid var(--border); padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; }
+.shell { display: flex; flex-wrap: wrap; align-items: flex-start; min-height: 100vh; }
+/* The sidebar is pinned to the viewport: exactly one screen tall, independent of how long the page is.
+   It scrolls on its own if the screen is too short for all its items. */
+.sidebar { flex: 1 1 240px; max-width: 260px; position: sticky; top: 0; height: 100vh; height: 100dvh; overflow-y: auto; background: var(--surface-2); border-right: 1px solid var(--border); padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; }
 .main { flex: 999 1 560px; min-width: 0; padding: 28px 32px 64px; }
-@media (max-width: 820px) { .sidebar { max-width: none; border-right: 0; border-bottom: 1px solid var(--border); } .main { padding: 20px 16px 64px; } }
+.sidebar-head { display: flex; align-items: center; justify-content: space-between; }
+.topbar, .drawer-backdrop, .drawer-close { display: none; }
+body.no-scroll { overflow: hidden; }
+/* Phones and narrow tablets: a top bar with a menu button; the sidebar slides in from the left. */
+@media (max-width: 820px) {
+  .shell { display: block; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 30; height: 56px; padding: 0 8px 0 16px; background: var(--surface-2); border-bottom: 1px solid var(--border); }
+  .menu-btn { position: relative; }
+  .menu-dot { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 2px var(--surface-2); }
+  .drawer-close { display: inline-flex; }
+  .sidebar { position: fixed; top: 0; left: 0; z-index: 50; width: min(300px, 85vw); max-width: none; transform: translateX(-100%); visibility: hidden; transition: transform 0.22s ease, visibility 0s linear 0.22s; box-shadow: none; }
+  .sidebar[data-open='true'] { transform: none; visibility: visible; transition: transform 0.22s ease; box-shadow: 0 10px 40px rgba(0,0,0,0.2); }
+  .drawer-backdrop { display: block; position: fixed; inset: 0; z-index: 40; background: rgba(18,18,20,0.4); opacity: 0; pointer-events: none; transition: opacity 0.22s ease; }
+  .drawer-backdrop[data-open='true'] { opacity: 1; pointer-events: auto; }
+  .main { padding: 20px 16px 64px; }
+}
 .site-card { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); text-decoration: none; margin: 8px 0 12px; }
 .nav-section { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--subtle); padding: 12px 10px 4px; }
 .nav-link { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; text-decoration: none; color: var(--muted); font-weight: 500; }

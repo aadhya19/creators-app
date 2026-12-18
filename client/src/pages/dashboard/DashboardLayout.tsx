@@ -1,4 +1,5 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../../api/client';
 import { Avatar, Icon, Logo } from '../../components/ui';
 import { useSetUser, useUser } from '../../hooks/auth';
@@ -40,6 +41,26 @@ export function DashboardLayout() {
   const brands = useOverview('BRAND');
   const badge = (t?: 'FAN' | 'BRAND') => (t === 'FAN' ? fans.data?.stats.toRespond : t === 'BRAND' ? brands.data?.stats.toRespond : 0) ?? 0;
   const name = `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim();
+  const pending = badge('FAN') + badge('BRAND');
+
+  // On phones the sidebar is a drawer opened from the top bar's menu button.
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const location = useLocation();
+  useEffect(() => setMenuOpen(false), [location.pathname]);
+  useEffect(() => {
+    if (!menuOpen) return;
+    closeButton.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenuOpen(false);
+    document.addEventListener('keydown', onKey);
+    document.body.classList.add('no-scroll');
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.classList.remove('no-scroll');
+      menuButton.current?.focus();
+    };
+  }, [menuOpen]);
 
   const logout = async () => {
     await api('/auth/logout', { method: 'POST' }).catch(() => undefined);
@@ -49,10 +70,25 @@ export function DashboardLayout() {
 
   return (
     <div className="shell">
-      <aside className="sidebar" aria-label="Main navigation">
-        <span className="logo" style={{ padding: '4px 10px' }}>
+      <header className="topbar">
+        <span className="logo">
           <Logo /> Creators.app
         </span>
+        <button ref={menuButton} className="btn btn-ghost btn-icon menu-btn" onClick={() => setMenuOpen(true)} aria-label={pending ? `Open menu, ${pending} need a response` : 'Open menu'} aria-expanded={menuOpen} aria-controls="sidebar">
+          <Icon name="menu" size={22} />
+          {pending > 0 && <span className="menu-dot" aria-hidden />}
+        </button>
+      </header>
+      <div className="drawer-backdrop" data-open={menuOpen} onClick={() => setMenuOpen(false)} aria-hidden />
+      <aside id="sidebar" className="sidebar" data-open={menuOpen} aria-label="Main navigation">
+        <div className="sidebar-head">
+          <span className="logo" style={{ padding: '4px 10px' }}>
+            <Logo /> Creators.app
+          </span>
+          <button ref={closeButton} className="btn btn-ghost btn-icon drawer-close" onClick={() => setMenuOpen(false)} aria-label="Close menu">
+            <Icon name="x" size={20} />
+          </button>
+        </div>
         <a className="site-card" href={`/${user.username}`} target="_blank" rel="noreferrer">
           <Avatar name={name} src={user.avatarUrl} size={32} />
           <span className="stack" style={{ minWidth: 0, flex: 1 }}>
