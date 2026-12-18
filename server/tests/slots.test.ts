@@ -79,3 +79,14 @@ describe('weeklyHoursProblem', () => {
     expect(weeklyHoursProblem([{ weekday: 1, startMinute: 605, endMinute: 700 }])).toMatch(/15-minute/);
   });
 });
+
+describe('databaseUrl', async () => {
+  const { databaseUrl } = await import('../src/db');
+  it('adds pgbouncer=true to Supabase transaction-pooler URLs that lack it', () => {
+    expect(databaseUrl('postgresql://u:p%40ss@pooler.supabase.com:6543/postgres?connection_limit=5')).toBe(
+      'postgresql://u:p%40ss@pooler.supabase.com:6543/postgres?connection_limit=5&pgbouncer=true',
+    );
+    expect(databaseUrl('postgresql://u:p@host:6543/db?pgbouncer=true')).toBe('postgresql://u:p@host:6543/db?pgbouncer=true');
+    expect(databaseUrl('postgresql://u:p@localhost:5433/db?schema=public')).toBe('postgresql://u:p@localhost:5433/db?schema=public');
+  });
+});

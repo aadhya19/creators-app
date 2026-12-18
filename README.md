@@ -165,7 +165,7 @@ Both share one domain, so the browser calls `/api/...` on its own origin and the
 
    | Name | Value |
    | --- | --- |
-   | `DATABASE_URL` | Supabase pooled connection (6543, `?pgbouncer=true`): the right choice for serverless |
+   | `DATABASE_URL` | Supabase pooled connection: port **6543**, ending `?pgbouncer=true&connection_limit=5`. Not the 5432 address, whose session pool (15 clients) runs out once several functions start |
    | `DIRECT_URL` | Supabase direct connection (5432) |
    | `JWT_SECRET` | a long random string, e.g. `openssl rand -hex 32` |
    | `CLIENT_ORIGIN` | your Vercel URL, e.g. `https://creators-app.vercel.app` |
