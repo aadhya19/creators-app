@@ -1,0 +1,205 @@
+// Creators.app data model.
+// Money is stored as integer minor units (paise for INR) to avoid float rounding.
+// All timestamps are UTC; a creator's weekly hours are stored as minutes-from-midnight
+// in the creator's own timezone (AvailabilitySettings.timezone).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// DATABASE_URL is what the running app uses (on Supabase: the pooled connection, port 6543).
+// DIRECT_URL is used by `prisma migrate` (on Supabase: the session/direct connection, port 5432).
+// Locally both point at the Docker database.
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id                 String    @id @default(cuid())
+  email              String?   @unique
+  phone              String?   @unique
+  passwordHash       String?
+  firstName          String?
+  lastName           String?
+  username           String?   @unique
+  avatarUrl          String?
+  avatar             Avatar?
+  profileCompletedAt DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  website         Website?
+  availability    AvailabilitySettings?
+  weeklyHours     WeeklyHour[]
+  unavailableDays UnavailableDay[]
+  pricing         PricingOption[]
+  bookings        Booking[]
+  resetTokens     PasswordResetToken[]
+}
+
+// One-time codes for phone sign-in. Only a hash of the code is stored.
+model OtpCode {
+  id         String    @id @default(cuid())
+  phone      String
+  codeHash   String
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([phone, createdAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// The creator's public page (creators.app/<username>) look.
+model Website {
+  userId      String   @id
+  themeColor  String   @default("#5B3DF5")
+  font        String   @default("sans")
+  publishedAt DateTime?
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model AvailabilitySettings {
+  userId         String    @id
+  timezone       String    @default("Asia/Kolkata")
+  bufferMinutes  Int       @default(15) // break between calls
+  minNoticeHours Int       @default(24) // notice before a booking
+  bookAheadDays  Int       @default(30) // how far ahead fans can book
+  barterEnabled  Boolean   @default(false)
+  setupAt        DateTime? // null → show the first-time Bookings intro
+  updatedAt      DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// A bookable window on a weekday. Several rows per weekday are allowed (e.g. 10–13 and 15–18).
+model WeeklyHour {
+  id          String @id @default(cuid())
+  userId      String
+  weekday     Int // 0 = Sunday … 6 = Saturday
+  startMinute Int // minutes from local midnight
+  endMinute   Int
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, weekday])
+}
+
+// Whole days the creator is away. Dates are calendar dates in the creator's timezone.
+model UnavailableDay {
+  id        String   @id @default(cuid())
+  userId    String
+  startDate DateTime @db.Date
+  endDate   DateTime @db.Date
+  note      String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, startDate])
+}
+
+model PricingOption {
+  id              String   @id @default(cuid())
+  userId          String
+  callType        CallType
+  durationMinutes Int
+  priceAmount     Int // minor units (paise)
+  active          Boolean  @default(true)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, callType])
+}
+
+model Booking {
+  id              String         @id @default(cuid())
+  creatorId       String
+  requesterType   RequesterType  @default(FAN)
+  requesterName   String
+  requesterHandle String?
+  requesterEmail  String?
+  callType        CallType
+  durationMinutes Int
+  startAt         DateTime
+  endAt           DateTime
+  amount          Int // minor units (paise)
+  currency        String         @default("INR")
+  message         String?
+  isFirstBooking  Boolean        @default(false)
+  status          BookingStatus  @default(PENDING)
+  paymentStatus   PaymentStatus  @default(PAID)
+  // Requests expire 48h after they are made, or 2h before the call, whichever is first.
+  expiresAt       DateTime
+  decidedAt       DateTime?
+  declineReason   DeclineReason?
+  declineMessage  String?
+  sendBookingLink Boolean        @default(false)
+  // A declined request's refund is held for a short undo window, then finalised.
+  refundDueAt     DateTime?
+  refundedAt      DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  creator User @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@index([creatorId, status, startAt])
+}
+
+enum CallType {
+  VIDEO
+  VOICE
+}
+
+enum RequesterType {
+  FAN
+  BRAND
+}
+
+enum BookingStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  CANCELLED
+  EXPIRED
+  COMPLETED
+}
+
+enum PaymentStatus {
+  PAID
+  REFUND_PENDING
+  REFUNDED
+}
+
+enum DeclineReason {
+  NOT_AVAILABLE
+  NOT_OFFERED
+  FULLY_BOOKED
+  OTHER
+}
+
+// Profile photos live in the database: they are small (cropped to 512x512 in the browser),
+// and serverless hosts such as Vercel have no persistent disk. Kept out of User so normal
+// user queries never load the image bytes.
+model Avatar {
+  userId    String   @id
+  mimeType  String
+  data      Bytes
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
