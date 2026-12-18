@@ -7,8 +7,7 @@ Creator onboarding and paid 1:1 call bookings, built from the Figma assignment.
 creators-app/
 ├── client/          React 18 + Vite + React Router + TanStack Query
 ├── server/          Express API, Prisma schema, migrations, seed, tests
-├── api/index.js     Vercel serverless entry (wraps the Express app)
-├── vercel.json      Vercel build settings and routes
+├── vercel.json      Vercel services: client (Vite) + server (Express) on one domain
 ├── docker-compose.yml   PostgreSQL 16 for local development
 └── package.json     workspace scripts (setup, dev, test, build)
 ```
@@ -139,7 +138,14 @@ Errors look like `{ "error": { "code", "message", "details?" } }`.
 
 ## Hosting: Supabase + Vercel
 
-The repo deploys to Vercel as one project: the React app is served as static files, and every `/api/*` request goes to one serverless function (`api/index.js`) that runs the same Express app. Both share one domain, so the login cookie works without CORS. `vercel.json` holds the build settings and routes.
+The repo deploys to Vercel as one project with two [services](https://vercel.com/docs/services), defined in `vercel.json`:
+
+| Service | Folder | Framework | Public path |
+| --- | --- | --- | --- |
+| `client` | `client/` | Vite (static files; unknown paths fall back to `index.html` for React Router) | `/` (everything not under `/api`) |
+| `server` | `server/` | Express (runs as a Vercel Function) | `/api/*`, received with the `/api` prefix intact |
+
+Both share one domain, so the browser calls `/api/...` on its own origin and the login cookie works without CORS. Neither service calls the other directly, so no service bindings are needed.
 
 **1. Database (Supabase)**
 1. In the Supabase project, open **Connect → ORMs → Prisma** and copy the two connection strings:
@@ -154,7 +160,7 @@ The repo deploys to Vercel as one project: the React app is served as static fil
    `npm run dev` now runs against Supabase (restart it after changing `.env`). Tests still use the local Docker database (`TEST_DATABASE_URL`), because they wipe tables between runs.
 
 **2. App (Vercel)**
-1. Import the repository in Vercel with the **root directory** set to the repo root. `vercel.json` sets the install, build and output settings.
+1. Import the repository in Vercel with the **root directory** set to the repo root. Vercel reads the services from `vercel.json` and builds each one from its folder.
 2. Add these environment variables (Production and Preview):
 
    | Name | Value |
