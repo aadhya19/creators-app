@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
 import { api, ApiError, errorMessage } from '../../api/client';
@@ -37,6 +37,23 @@ function Booker({ creator: c }: { creator: PublicCreator }) {
   const [callType, setCallType] = useState<CallType | null>(c.offers[0]?.callType ?? null);
   const [date, setDate] = useState(c.today);
   const [slot, setSlot] = useState<string | null>(null);
+  const formRef = useRef<HTMLDivElement>(null);
+  const scrollToForm = useRef(false);
+  const pickSlot = (s: string) => {
+    // The first pick reveals the form, which can sit below many time buttons: bring it into view
+    // when it starts off screen (on phones it nearly always does).
+    scrollToForm.current = slot === null;
+    setSlot(s);
+  };
+  useEffect(() => {
+    const el = formRef.current;
+    if (!scrollToForm.current || !el) return;
+    scrollToForm.current = false;
+    if (el.getBoundingClientRect().top > window.innerHeight - 120) {
+      const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      el.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+    }
+  }, [slot]);
   const [done, setDone] = useState<{ startAt: string } | null>(null);
   const offer = c.offers.find((o) => o.callType === callType);
 
@@ -150,7 +167,7 @@ function Booker({ creator: c }: { creator: PublicCreator }) {
                 ) : slots.data?.slots.length ? (
                   <div className="slot-grid" role="group" aria-label="Start time">
                     {slots.data.slots.map((s) => (
-                      <button key={s} className="slot-btn" aria-pressed={slot === s} onClick={() => setSlot(s)}>
+                      <button key={s} className="slot-btn" aria-pressed={slot === s} onClick={() => pickSlot(s)}>
                         {formatTime(s, c.timezone)}
                       </button>
                     ))}
@@ -161,17 +178,19 @@ function Booker({ creator: c }: { creator: PublicCreator }) {
               </section>
 
               {slot && offer && (
-                <RequestForm
-                  creator={c}
-                  callType={offer.callType}
-                  price={offer.priceAmount}
-                  startAt={slot}
-                  onDone={() => setDone({ startAt: slot })}
-                  onSlotGone={() => {
-                    setSlot(null);
-                    void slots.refetch();
-                  }}
-                />
+                <div ref={formRef} style={{ scrollMarginTop: 16 }}>
+                  <RequestForm
+                    creator={c}
+                    callType={offer.callType}
+                    price={offer.priceAmount}
+                    startAt={slot}
+                    onDone={() => setDone({ startAt: slot })}
+                    onSlotGone={() => {
+                      setSlot(null);
+                      void slots.refetch();
+                    }}
+                  />
+                </div>
               )}
             </>
           )}

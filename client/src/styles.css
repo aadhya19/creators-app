@@ -333,7 +333,6 @@ body.no-scroll { overflow: hidden; }
 /* ---------- Public creator page ---------- */
 .public { min-height: 100vh; background: var(--bg); padding: 40px 16px; }
 .public-wrap { max-width: 960px; margin: 0 auto; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; align-items: start; }
-@media (max-width: 820px) { .public-wrap { grid-template-columns: 1fr; } }
 .profile-card { padding: 24px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
 .profile-card .avatar { width: 96px; height: 96px; font-size: 32px; }
 .offer { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; text-align: left; }
@@ -345,6 +344,26 @@ body.no-scroll { overflow: hidden; }
 .slot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
 .slot-btn { min-height: 40px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface); cursor: pointer; font-weight: 500; }
 .slot-btn[aria-pressed='true'] { background: var(--theme, var(--accent)); border-color: var(--theme, var(--accent)); color: #fff; }
+/* Phones: one column. minmax(0, 1fr) lets the column shrink to the screen; a plain 1fr grows to fit
+   the scrollable date strip (one tile per bookable day) and made the whole page ~2000px wide. */
+@media (max-width: 820px) {
+  .public { padding: 16px 12px 32px; }
+  .public-wrap { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .public .panel { padding: 16px; }
+  /* Compact header: photo beside the name instead of a tall centred card. */
+  .profile-card { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; row-gap: 2px; align-items: center; text-align: left; padding: 16px; }
+  .profile-card .avatar { width: 64px !important; height: 64px !important; font-size: 24px !important; grid-row: span 2; }
+  .profile-card h1 { font-size: 19px !important; align-self: end; overflow-wrap: anywhere; }
+  .profile-card > p:first-of-type { align-self: start; }
+  .profile-card > p:last-of-type { grid-column: 1 / -1; margin-top: 8px; }
+  /* Date tiles snap as you swipe; the strip bleeds to the card edge so it reads as scrollable. */
+  .date-strip { scroll-snap-type: x proximity; margin: 0 -16px; padding: 0 16px 4px; scroll-padding: 0 16px; scrollbar-width: none; }
+  .date-strip::-webkit-scrollbar { display: none; }
+  .date-btn { scroll-snap-align: start; }
+  .slot-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* iOS zooms into any field with text smaller than 16px when it's focused. */
+@media (max-width: 820px) { .input, .select, .textarea { font-size: 16px; } }
 
 .font-sans { font-family: 'Inter', system-ui, sans-serif; }
 .font-serif { font-family: 'Fraunces', Georgia, serif; }
